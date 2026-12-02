@@ -67,3 +67,12 @@ If you get meshes that curve in the wrong direction, try flipping the x or y coo
     year={2024}
 }
 ```
+
+# Notes for Relight
+This is a modified copy of [adaptive-screen-meshing](https://github.com/moritzheep/adaptive-screen-meshing).
+`SurfaceMesh.*`, `Properties.h` and `Types.h` come from [pmp-library](https://github.com/pmp-library/pmp-library)
+(a snapshot from shortly before release 3.0.0), with includes flattened and the I/O code removed.
+
+Backported upstream fixes:
+- [pmp-library#249](https://github.com/pmp-library/pmp-library/pull/249): circulator `begin()`/`end()` return
+  by value. Before this, `valence()` returned 0 with GCC on aarch64.
