@@ -265,17 +265,25 @@ cd relight
 git submodule update --init --recursive
 ```
 
-### Linux (Ubuntu 22.04+)
+### Linux
 
-Install dependencies:
+Install dependencies (on Ubuntu 22.04+):
 
 ```shell
 sudo apt-get update
-sudo apt-get install -y mesa-common-dev libglu1-mesa-dev 
-sudo apt-get install -y cmake ninja-build patchelf fuse libjpeg-dev libtiff-dev libeigen3-dev
+sudo apt-get install -y mesa-common-dev libglu1-mesa-dev
+sudo apt-get install -y cmake ninja-build patchelf fuse libjpeg-dev libtiff-dev libpng-dev libeigen3-dev
+sudo apt-get install -y --no-install-recommends libopencv-dev
 sudo apt-get install -y libxcb-cursor0 liblcms2-dev
-sudo apt-get install -y qt6-base-dev
+sudo apt-get install -y qt6-base-dev qt6-svg-dev
+```
 
+Or on Fedora:
+
+```shell
+sudo dnf install gcc-c++ cmake fuse \
+  libjpeg-turbo-devel libtiff-devel libpng-devel lcms2-devel opencv-devel \
+  qt6-qtbase-devel qt6-qtsvg-devel
 ```
 
 Build:
