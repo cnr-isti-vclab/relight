@@ -6,6 +6,7 @@
 #include <vector>
 #include <complex>
 #include <cmath>
+#include <stdexcept>
 
 
 using namespace std;
@@ -76,6 +77,33 @@ static double fftFrequency(int i, int n) {
 
 bool savePly(const QString &filename, size_t w, size_t h, std::vector<float> &z);
 
+static void clampNormalInclination(std::vector<Eigen::Vector3f> &normals, double maxAngleDegrees) {
+
+	constexpr float epsilon = 1e-8f;
+	const double radians = maxAngleDegrees * 3.1415 / 180.0;
+	const float maxZ = static_cast<float>(std::cos(radians));
+	const float maxXY = static_cast<float>(std::sin(radians));
+
+	for (Eigen::Vector3f &normal : normals) {
+		const float length = normal.norm();
+		if (length > epsilon)
+			normal /= length;
+		else
+			normal.setZero();
+
+		if (normal[2] < maxZ) {
+			Eigen::Vector2f xy = normal.head<2>();
+			const float xyLength = xy.norm();
+			if (xyLength > epsilon) {
+				normal.head<2>() = xy * (maxXY / xyLength);
+				normal[2] = maxZ;
+			} else {
+				normal = Eigen::Vector3f(0.0f, 0.0f, 1.0f);
+			}
+		}
+	}
+}
+
 void fft_integrate(std::function<bool(QString s, int n)> progressed,
 				   int cols, int rows, std::vector<Eigen::Vector3f> &normals, std::vector<float> &heights) {
 
@@ -85,6 +113,7 @@ void fft_integrate(std::function<bool(QString s, int n)> progressed,
 
 	std::vector<std::complex<double>> dzdx(size_t(rows) * cols);
 	std::vector<std::complex<double>> dzdy(size_t(rows) * cols);
+	clampNormalInclination(normals, 80.0);
 	for (size_t i = 0; i < dzdx.size(); ++i) {
 		auto &normal = normals[i];
 		dzdx[i] = normal[0] / normal[2]; // dz/dx = -nx/nz
