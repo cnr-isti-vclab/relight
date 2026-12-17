@@ -3,10 +3,12 @@
 #include "tinyexr.h"
 
 #include "exr_decoder.h"
-
+#include "lcms2.h"
 #include <cstring>
 #include <cstdlib>
 #include <algorithm>
+
+static cmsHPROFILE getEXRInputProfile(const EXRHeader& header);
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -36,6 +38,7 @@ static int findEXRChannel(const EXRHeader& hdr,
 bool ExrDecoderImpl::loadImage(const char* path) {
 	img_buf.clear();
 	channel_map.clear();
+	icc_profile.clear();
 	channels    = 0;
 	current_row = 0;
 
@@ -53,6 +56,14 @@ bool ExrDecoderImpl::loadImage(const char* path) {
 		FreeEXRErrorMessage(err);
 		return false;
 	}
+
+	cmsHPROFILE profile = getEXRInputProfile(header);
+
+	cmsUInt32Number profile_size = 0;
+	cmsSaveProfileToMem(profile, nullptr, &profile_size);
+	icc_profile.resize(profile_size);
+	cmsSaveProfileToMem(profile, icc_profile.data(), &profile_size);
+	cmsCloseProfile(profile);
 
 	// Request all channels as FLOAT32 so we get a uniform type back.
 	for (int c = 0; c < header.num_channels; ++c)
@@ -171,7 +182,84 @@ bool ExrDecoderImpl::restart() {
 
 int       ExrDecoderImpl::numChannels() const { return channels;             }
 PixelType ExrDecoderImpl::pixelType()   const { return PixelType::FLOAT32;   }
-bool      ExrDecoderImpl::hasICCProfile() const { return false; }
+
+
+// Helper to build a linear LittleCMS RGB profile from CIE xy coordinates
+cmsHPROFILE createLinearProfileFromChromaticities(const float chrom[8]) {
+    cmsCIExyY whitePoint = { chrom[6], chrom[7], 1.0 };
+    cmsCIExyYTRIPLE primaries = {
+        { chrom[0], chrom[1], 1.0 }, // Red
+        { chrom[2], chrom[3], 1.0 }, // Green
+        { chrom[4], chrom[5], 1.0 }  // Blue
+    };
+
+    cmsToneCurve* linearCurve = cmsBuildGamma(nullptr, 1.0);
+    cmsToneCurve* transferFunctions[3] = { linearCurve, linearCurve, linearCurve };
+
+    cmsHPROFILE profile = cmsCreateRGBProfile(&whitePoint, &primaries, transferFunctions);
+    cmsFreeToneCurve(linearCurve);
+    return profile;
+}
+
+// Extracts ACES flag or EXR chromaticities, falling back to Linear Rec.709 / sRGB
+cmsHPROFILE getEXRInputProfile(const EXRHeader& header) {
+    bool isACES = false;
+    bool hasCustomChrom = false;
+    float chrom[8] = {0};
+
+    // Single pass through custom attributes
+    for (int i = 0; i < header.num_custom_attributes; ++i) {
+        const EXRAttribute& attr = header.custom_attributes[i];
+
+        // 1. Check for acesImageContainerFlag (int == 1 -> ACES2065-1 / AP0)
+        if (std::strcmp(attr.name, "acesImageContainerFlag") == 0 &&
+            std::strcmp(attr.type, "int") == 0 &&
+            attr.size == sizeof(int)) {
+            int flag = 0;
+            std::memcpy(&flag, attr.value, sizeof(int));
+            if (flag == 1) {
+                isACES = true;
+                break; // ACES flag overrides chromaticities per SMPTE ST 2065-4
+            }
+        }
+
+        // 2. Check for "chromaticities" attribute (8 floats)
+        if (std::strcmp(attr.name, "chromaticities") == 0 &&
+            std::strcmp(attr.type, "chromaticities") == 0 &&
+            attr.size == 8 * sizeof(float)) {
+            std::memcpy(chrom, attr.value, sizeof(chrom));
+            hasCustomChrom = true;
+        }
+    }
+
+    // Priority 1: ACES2065-1 (AP0 primaries, ~D60 whitepoint)
+    if (isACES) {
+        const float acesAP0Chrom[8] = {
+            0.73470f,  0.26530f, // Red
+            0.00000f,  1.00000f, // Green
+            0.00010f, -0.07700f, // Blue
+            0.32168f,  0.33767f  // White (ACES ~D60)
+        };
+        return createLinearProfileFromChromaticities(acesAP0Chrom);
+    }
+
+    // Priority 2: Explicit EXR chromaticities
+    if (hasCustomChrom) {
+        return createLinearProfileFromChromaticities(chrom);
+    }
+
+    // Priority 3: Fallback to Linear Rec.709 / sRGB (D65 whitepoint)
+    const float rec709Chrom[8] = {
+        0.6400f, 0.3300f, // Red
+        0.3000f, 0.6000f, // Green
+        0.1500f, 0.0600f, // Blue
+        0.3127f, 0.3290f  // White (D65)
+    };
+    return createLinearProfileFromChromaticities(rec709Chrom);
+}
+
+bool      ExrDecoderImpl::hasICCProfile() const { return !icc_profile.empty(); }
+
 const std::vector<uint8_t>& ExrDecoderImpl::getICCProfile() const {
-	return ImageDecoder::empty_profile;
+	return icc_profile;
 }

@@ -14,7 +14,8 @@ struct TEXRImage;
 // ══════════════════════════════════════════════════════════════════════════════
 // ExrDecoderImpl — tinyexr backend for ImageDecoder
 //
-// EXR is always scene-linear; no embedded ICC profile.
+// EXR pixels are scene-linear; an ICC profile is synthesized from header
+// chromaticities (or the default linear Rec.709 primaries).
 // All channel types (HALF, FLOAT, UINT) are converted to FLOAT32 on load.
 // Channel layout detection tries R/G/B[/A] by name (handles layered EXRs
 // like "diffuse.R"), falls back to luminance (Y), then to all channels as-is.
@@ -33,6 +34,7 @@ struct ExrDecoderImpl : ImageDecoderImpl {
 
 	// Mapping from output channel index → EXR channel index in the loaded image
 	std::vector<int>   channel_map;
+	std::vector<uint8_t> icc_profile;
 
 	~ExrDecoderImpl() override = default;
 

@@ -6,6 +6,7 @@
 #include "../src/icc_profiles.h"
 #include "../src/eigenpca.h"
 #include "../src/pixel.h"
+#include "../image_decoder.h"
 
 #include <QDir>
 #include <QFile>
@@ -80,7 +81,10 @@ bool RtiBuilder::setupFromFolder(const string &folder, Dome &dome, const std::ve
 		QDir dir(folder.c_str());
 
 		QStringList img_ext;
-		img_ext << "*.jpg" << "*.JPG";
+		for(const std::string &e: ImageDecoder::supportedExtensions()) {
+			QString qe = QString::fromStdString(e);
+			img_ext << "*." + qe << "*." + qe.toUpper();
+		}
 		imageset.images = dir.entryList(img_ext);
 
 		if(skip_image >= 0) {

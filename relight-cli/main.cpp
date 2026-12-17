@@ -90,12 +90,17 @@ void test(std::string input, std::string output,  Eigen::Vector3f light, float t
 	img.save(output.c_str());
 }
 
-//experimental: offsets of the jpg images in the folder, relative to the first.
+//experimental: offsets of the images in the folder, relative to the first.
 static std::vector<QPointF> alignFolder(const QString &folder, std::function<bool(QString, int)> *callback) {
 	QDir dir(folder);
-	QStringList images = dir.entryList(QStringList() << "*.jpg" << "*.JPG");
+	QStringList img_ext;
+	for(const std::string &e: ImageDecoder::supportedExtensions()) {
+		QString qe = QString::fromStdString(e);
+		img_ext << "*." + qe << "*." + qe.toUpper();
+	}
+	QStringList images = dir.entryList(img_ext);
 	if(images.isEmpty())
-		throw QString("No .jpg images in folder: ") + folder;
+		throw QString("No supported images in folder: ") + folder;
 	std::vector<QString> image_paths;
 	image_paths.reserve(size_t(images.size()));
 	for(const QString &image: images)

@@ -50,7 +50,10 @@ bool ImageSet::initFromFolder(const char *_path, int skip_image) {
 	QDir dir(_path);
 
 	QStringList img_ext;
-	img_ext << "*.jpg" << "*.JPG";
+	for(const std::string &e: ImageDecoder::supportedExtensions()) {
+		QString qe = QString::fromStdString(e);
+		img_ext << "*." + qe << "*." + qe.toUpper();
+	}
 	images = dir.entryList(img_ext);
 
 	if(skip_image >= 0)
@@ -281,7 +284,8 @@ bool ImageSet::initImages(const char *_path,  Project::ForcedInputColorspace for
 				throw QString("Input images use different ICC profiles. Mismatch detected in %1").arg(filepath);
 
 		} catch(QString error) {
-			cout << "Failed reading exif." << endl;
+			if(first)
+				cout << "Failed reading exif." << endl;
 		}
 		decoders.push_back(dec);
 	}
