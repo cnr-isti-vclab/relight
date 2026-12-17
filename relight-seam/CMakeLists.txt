@@ -39,9 +39,12 @@ target_link_libraries(relight-seam PRIVATE
 	${JPEG_LIBRARIES}
 	TIFF::TIFF
 	PNG::PNG
+	${LCMS2_LIBRARIES}
 	${RELIGHT_QT}::Core
 	${RELIGHT_QT}::Gui
 )
+target_include_directories(relight-seam PRIVATE ${LCMS2_INCLUDE_DIRS})
+target_compile_definitions(relight-seam PRIVATE HAVE_LCMS2)
 
 if (INSTALL_TO_UNIX_LAYOUT)
 	set(RELIGHT_INSTALL_BIN_DIR ${CMAKE_INSTALL_BINDIR})

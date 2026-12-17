@@ -39,6 +39,7 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: |
+        run: brew unlink qt qt@6 qt@5 || true
         brew install coreutils libomp eigen jpeg-turbo libtiff libpng exiv2 opencv
         npm install -g appdmg
 

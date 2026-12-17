@@ -63,13 +63,23 @@ void ImageView::one() {
 }
 
 void ImageView::next() {
-	if(size_t(current_image+1) < qRelightApp->project().images.size())
-		showImage(current_image+1);
+	const size_t count = qRelightApp->project().images.size();
+	if(count == 0)
+		return;
+	const size_t next_image = current_image < 0
+		? 0
+		: (size_t(current_image) + 1) % count;
+	showImage(int(next_image));
 }
 
 void ImageView::prev() {
-	if(current_image > 0)
-		showImage(current_image-1);
+	const size_t count = qRelightApp->project().images.size();
+	if(count == 0)
+		return;
+	const size_t previous_image = current_image <= 0 || size_t(current_image) >= count
+		? count - 1
+		: size_t(current_image - 1);
+	showImage(int(previous_image));
 }
 
 

@@ -47,14 +47,17 @@ target_include_directories(
 		${JPEG_INCLUDE_DIR}
 		TIFF::TIFF
 		../src)
+target_include_directories(relight-deepzoom PRIVATE ${LCMS2_INCLUDE_DIRS})
 
 target_link_libraries(
 	relight-deepzoom PUBLIC
 		${JPEG_LIBRARIES}
 		TIFF::TIFF
 		PNG::PNG
+		${LCMS2_LIBRARIES}
 		${RELIGHT_QT}::Core)
 
+target_compile_definitions(relight-deepzoom PRIVATE HAVE_LCMS2)
 target_compile_definitions(relight-deepzoom PUBLIC _USE_MATH_DEFINES NOMINMAX)
 
 if (INSTALL_TO_UNIX_LAYOUT)
