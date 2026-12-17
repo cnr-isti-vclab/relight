@@ -20,10 +20,11 @@ SET(SOURCES
 	imagealignment.cpp
 )
 
-
-
-
 add_executable(align ${HEADERS} ${SOURCES})
+//conflicting qt versions in mac
+set_target_properties(Qt6::Core Qt6::Gui PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED ON
+)
 target_include_directories(
 	align PUBLIC 
 		${CMAKE_CURRENT_SOURCE_DIR}

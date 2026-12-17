@@ -33,6 +33,10 @@ set(SOURCES
 )
 
 add_executable(relight-pano ${HEADERS} ${SOURCES})
+#conflicting qt versions includes in mac
+set_target_properties(Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Xml PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED ON
+)
 target_include_directories(relight-pano PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}
 	${DEPTHMAP_DIR}

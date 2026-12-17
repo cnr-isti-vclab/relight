@@ -164,11 +164,15 @@ set (RELIGHT_RESOURCES
 )
 
 add_executable(relight ${MACOSX_EXE_TARGET_OPTION} ${RELIGHT_HEADERS} ${RELIGHT_SOURCES} ${RELIGHT_FORMS} ${RELIGHT_RESOURCES})
+
+#conflicting qt versions includes in mac
+set_target_properties(Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Concurrent Qt6::Xml PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED ON
+)
 target_include_directories(
 	relight PUBLIC 
 		${CMAKE_CURRENT_SOURCE_DIR}
 		${JPEG_INCLUDE_DIR}
-		TIFF::TIFF
 		../external
 		../src
 	)

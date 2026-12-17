@@ -111,10 +111,15 @@ set(RESOURCES
 )
 
 add_executable(relight-normals ${SOURCES} ${HEADERS} ${RESOURCES})
+
+#conflicting qt versions includes in mac
+set_target_properties(Qt6::Core Qt6::Gui Qt6::Concurrent PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED ON
+)
+
 target_include_directories(relight-normals PUBLIC
 		${CMAKE_CURRENT_SOURCE_DIR}
 		${JPEG_INCLUDE_DIR}
-		TIFF::TIFF
 		../external
 		../src
 )

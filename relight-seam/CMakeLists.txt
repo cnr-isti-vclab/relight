@@ -28,6 +28,10 @@ set(SOURCES
 )
 
 add_executable(relight-seam ${HEADERS} ${SOURCES})
+#conflicting qt versions includes in mac
+set_target_properties(Qt6::Core Qt6::Gui PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED ON
+)
 target_include_directories(relight-seam PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}
 	${OpenCV_INCLUDE_DIRS}

@@ -221,12 +221,18 @@ file(GLOB ASSM_HEADERS ../external/assm/*.h ../external/assm/algorithms/*.h)
 
 add_executable(relightlab WIN32 ${MACOSX_EXE_TARGET_OPTION} ${RELIGHTLAB_HEADERS} ${RELIGHTLAB_SOURCES} ${ASSM_SOURCES} ${ASSM_HEADERS} ${RELIGHTLAB_RESOURCES})
 
+set_target_properties(Qt6::Core Qt6::Gui Qt6::Concurrent PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED ON
+)
+#conflicting qt versions includes in mac
+set_target_properties(Qt6::Core Qt6::Gui Qt6::Concurrent Qt6::Widgets Qt6::Xml Qt6::Svg PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED ON
+)
 
 target_include_directories(
 	relightlab PUBLIC 
 		${CMAKE_CURRENT_SOURCE_DIR}
 		${JPEG_INCLUDE_DIR}
-		TIFF::TIFF
 #		${OpenCV_INCLUDE_DIRS}
 		../external
 		../src
