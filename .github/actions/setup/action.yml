@@ -40,41 +40,64 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: |
-        brew install coreutils libomp eigen jpeg-turbo libtiff libpng exiv2 opencv
-        brew uninstall --ignore-dependencies --force qt qt@6 qt@5 qtbase || true
-        rm -rf /opt/homebrew/include/Qt* /usr/local/include/Qt*
+        brew install coreutils libomp
         npm install -g appdmg
 
     - name: Configure vcpkg binary cache
-      if: runner.os == 'Windows'
+      if: runner.os != 'Linux'
       id: vcpkg-cache-key
       shell: bash
       run: |
-        mkdir -p C:/vcpkg/binary-cache
-        echo 'VCPKG_ROOT=C:/vcpkg' >> "$GITHUB_ENV"
-        echo 'VCPKG_DEFAULT_BINARY_CACHE=C:/vcpkg/binary-cache' >> "$GITHUB_ENV"
-        echo 'VCPKG_BINARY_SOURCES=clear;files,C:/vcpkg/binary-cache,readwrite' >> "$GITHUB_ENV"
+        if [ "${{ runner.os }}" = "Windows" ]; then
+          VCPKG_DIR="C:/vcpkg"
+          CACHE_DIR="C:/vcpkg/binary-cache"
+          TRIPLET="x64-windows"
+          COMPILER_HASH=$(cl 2>&1 | sed -n '1p' | sha256sum | cut -c1-12)
+        else
+          VCPKG_DIR="${VCPKG_INSTALLATION_ROOT}"
+          CACHE_DIR="${RUNNER_TEMP}/vcpkg-binary-cache"
+          TRIPLET=$([ "${{ runner.arch }}" = "ARM64" ] && echo "arm64-osx" || echo "x64-osx")
+          COMPILER_HASH=$(clang++ --version | head -n1 | shasum -a 256 | cut -c1-12)
+        fi
 
-        VCPKG_REV=$(git -C C:/vcpkg rev-parse HEAD)
-        MSVC_VERSION=$(cl 2>&1 | sed -n '1p' | sha256sum | cut -c1-12)
+        mkdir -p "$CACHE_DIR"
+        echo "VCPKG_ROOT=$VCPKG_DIR" >> "$GITHUB_ENV"
+        echo "VCPKG_TRIPLET=$TRIPLET" >> "$GITHUB_ENV"
+        echo "VCPKG_CACHE_DIR=$CACHE_DIR" >> "$GITHUB_ENV"
+        echo "VCPKG_DEFAULT_BINARY_CACHE=$CACHE_DIR" >> "$GITHUB_ENV"
+        echo "VCPKG_BINARY_SOURCES=clear;files,$CACHE_DIR,readwrite" >> "$GITHUB_ENV"
+
+        VCPKG_REV=$(git -C "$VCPKG_DIR" rev-parse HEAD)
         SETUP_HASH=$(sha256sum .github/actions/setup/action.yml | cut -c1-12)
-        echo "key=vcpkg-bin-Windows-x64-windows-${VCPKG_REV}-${MSVC_VERSION}-${SETUP_HASH}" >> "$GITHUB_OUTPUT"
+        echo "key=vcpkg-bin-${{ runner.os }}-${TRIPLET}-${VCPKG_REV}-${COMPILER_HASH}-${SETUP_HASH}" >> "$GITHUB_OUTPUT"
 
     - name: Restore vcpkg binary cache
-      if: runner.os == 'Windows'
+      if: runner.os != 'Linux'
       uses: actions/cache@v4
       with:
-        path: C:/vcpkg/binary-cache
+        path: ${{ env.VCPKG_CACHE_DIR }}
         key: ${{ steps.vcpkg-cache-key.outputs.key }}
         restore-keys: |
-          vcpkg-bin-Windows-x64-windows-
+          vcpkg-bin-${{ runner.os }}-${{ env.VCPKG_TRIPLET }}-
 
-    - name: Install Windows dependencies
-      if: runner.os == 'Windows'
+    - name: Install vcpkg dependencies
+      if: runner.os != 'Linux'
       shell: bash
       run: |
-        C:/vcpkg/vcpkg.exe install opencv:x64-windows libjpeg-turbo:x64-windows tiff:x64-windows lcms:x64-windows libpng:x64-windows zlib:x64-windows exiv2:x64-windows
-        choco install nsis -y
+        "$VCPKG_ROOT/vcpkg" install \
+          "opencv:${VCPKG_TRIPLET}" \
+          "libjpeg-turbo:${VCPKG_TRIPLET}" \
+          "tiff:${VCPKG_TRIPLET}" \
+          "lcms:${VCPKG_TRIPLET}" \
+          "libpng:${VCPKG_TRIPLET}" \
+          "zlib:${VCPKG_TRIPLET}" \
+          "exiv2:${VCPKG_TRIPLET}" \
+          "eigen3:${VCPKG_TRIPLET}"
+
+    - name: Install NSIS (Windows)
+      if: runner.os == 'Windows'
+      shell: bash
+      run: choco install nsis -y
 
     - name: Debug zlib output
       if: runner.os == 'Windows'
