@@ -40,7 +40,7 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: |
-        brew unlink qt qt@6 qt@5 || true
+        brew uninstall --ignore-dependencies --force qt qt@6 qt@5 qtbase || true
         brew install coreutils libomp eigen jpeg-turbo libtiff libpng exiv2 opencv
         npm install -g appdmg
 
