@@ -21,9 +21,9 @@ jobs:
               label: 'Linux'
               qt_version: '6.10.*'
 
-            - os: 'macos-15-intel'
-              label: 'macOS_x86_64'
-              qt_version: '6.10.0'
+#            - os: 'macos-15-intel'
+#              label: 'macOS_x86_64'
+#              qt_version: '6.10.0'
 
             - os: 'macos-latest'
               label: 'macOS_arm64'
@@ -58,11 +58,11 @@ jobs:
         notarization_password: ${{ secrets.MACOS_NOTARIZATION_PSSW }}
         notarization_team: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
 
-    - name: Upload RelightLab Portable
-      uses: actions/upload-artifact@v4
-      with:
-        name: RelightLab_${{ matrix.label }}_portable
-        path: install/
+    # - name: Upload RelightLab Portable
+    #   uses: actions/upload-artifact@v4
+    #   with:
+    #     name: RelightLab_${{ matrix.label }}_portable
+    #     path: install/
 
     - name: Upload RelightLab Packages
       uses: actions/upload-artifact@v4

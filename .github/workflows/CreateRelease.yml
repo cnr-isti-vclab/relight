@@ -45,9 +45,9 @@ jobs:
             - os: 'ubuntu-22.04'
               label: 'Linux'
               qt_version: '6.10.*'
-            - os: 'macos-15-intel'
-              label: 'macOS_x86_64'
-              qt_version: '6.10.0'
+#            - os: 'macos-15-intel'
+#              label: 'macOS_x86_64'
+#              qt_version: '6.10.0'
             - os: 'macos-latest'
               label: 'macOS_arm64'
               qt_version: '6.10.0'
@@ -80,11 +80,11 @@ jobs:
         notarization_password: ${{ secrets.MACOS_NOTARIZATION_PSSW }}
         notarization_team: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
 
-    - name: Upload RelightLab Portable
-      uses: actions/upload-artifact@v4
-      with:
-        name: RelightLab_${{ matrix.label }}_portable
-        path: install/
+    # - name: Upload RelightLab Portable
+    #   uses: actions/upload-artifact@v4
+    #   with:
+    #     name: RelightLab_${{ matrix.label }}_portable
+    #     path: install/
     - name: Upload RelightLab Packages
       uses: actions/upload-artifact@v4
       with:
@@ -98,12 +98,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
 
-    #Download Linux Packages
-    - name: Download Linux ZIP
-      uses: actions/download-artifact@v4
-      with:
-        name: RelightLab_Linux_portable
-        path: relightlab_linux_portable
+    # Download Linux portable artifact
+    # - name: Download Linux ZIP
+    #   uses: actions/download-artifact@v4
+    #   with:
+    #     name: RelightLab_Linux_portable
+    #     path: relightlab_linux_portable
 
     - name: Download Linux AppImage
       uses: actions/download-artifact@v4
@@ -111,20 +111,20 @@ jobs:
         name: RelightLab_Linux_packages
         path: relightlab_linux_appimage
 
-    - name: Change Permissions
-      run: |
-        chmod +x relightlab_linux_portable/usr/bin/relightlab
-        chmod +x relightlab_linux_portable/usr/bin/relight-cli
-        chmod +x relightlab_linux_portable/usr/bin/relight-merge
-        chmod +x relightlab_linux_portable/usr/bin/relight-normals
-        chmod +x relightlab_linux_portable/usr/bin/relight-deepzoom
-        chmod +x relightlab_linux_portable/AppRun
+    # - name: Change Permissions
+    #   run: |
+    #     chmod +x relightlab_linux_portable/usr/bin/relightlab
+    #     chmod +x relightlab_linux_portable/usr/bin/relight-cli
+    #     chmod +x relightlab_linux_portable/usr/bin/relight-merge
+    #     chmod +x relightlab_linux_portable/usr/bin/relight-normals
+    #     chmod +x relightlab_linux_portable/usr/bin/relight-deepzoom
+    #     chmod +x relightlab_linux_portable/AppRun
 
-    - name: Create RelightLab Portable Linux Archive
-      run: |
-        cd relightlab_linux_portable
-        tar -cvzf ../RelightLab${{ github.event.inputs.version }}-linux.tar.gz *
-        cd ..
+    # - name: Create RelightLab Portable Linux Archive
+    #   run: |
+    #     cd relightlab_linux_portable
+    #     tar -cvzf ../RelightLab${{ github.event.inputs.version }}-linux.tar.gz *
+    #     cd ..
 
     #Download MacOS x86_64 Package
     - name: Download MacOS x86_64 DMG
@@ -133,26 +133,26 @@ jobs:
         name: RelightLab_macOS_x86_64_packages
         path: relightlab_macos_x86_64_dmg
 
-    - name: Download MacOS Portable
-      uses: actions/download-artifact@v4
-      with:
-        name: RelightLab_macOS_x86_64_portable
-        path: relightlab_macos_x86_64_portable
-    - name: Change Permissions
-      run: |
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relightlab
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-cli
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-merge
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-normals
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-deepzoom
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-depthmap
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-seam
-        chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-pano
-    - name: Create RelightLab Portable MacOS x86_64
-      run: |
-        cd relightlab_macos_x86_64_portable
-        tar -cvzf ../RelightLab${{ github.event.inputs.version }}-macos_x86_64.tar.gz *
-        cd ..
+    # - name: Download MacOS Portable
+    #   uses: actions/download-artifact@v4
+    #   with:
+    #     name: RelightLab_macOS_x86_64_portable
+    #     path: relightlab_macos_x86_64_portable
+    # - name: Change Permissions
+    #   run: |
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relightlab
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-cli
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-merge
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-normals
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-deepzoom
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-depthmap
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-seam
+    #     chmod +x relightlab_macos_x86_64_portable/RelightLab*.app/Contents/MacOS/relight-pano
+    # - name: Create RelightLab Portable MacOS x86_64
+    #   run: |
+    #     cd relightlab_macos_x86_64_portable
+    #     tar -cvzf ../RelightLab${{ github.event.inputs.version }}-macos_x86_64.tar.gz *
+    #     cd ..
 
     #Download MacOS arm64 Package
     - name: Download MacOS arm64 DMG
@@ -160,43 +160,43 @@ jobs:
       with:
         name: RelightLab_macOS_arm64_packages
         path: relightlab_macos_arm64_dmg
-    - name: Download MacOS Portable
-      uses: actions/download-artifact@v4
-      with:
-        name: RelightLab_macOS_arm64_portable
-        path: relightlab_macos_arm64_portable
-    - name: Change Permissions
-      run: |
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relightlab
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-cli
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-merge
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-normals
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-deepzoom
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-depthmap
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-seam
-        chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-pano
-    - name: Create RelightLab Portable MacOS arm64
-      run: |
-        cd relightlab_macos_arm64_portable
-        tar -cvzf ../RelightLab${{ github.event.inputs.version }}-macos_arm64.tar.gz *
-        cd ..
+    # - name: Download MacOS Portable
+    #   uses: actions/download-artifact@v4
+    #   with:
+    #     name: RelightLab_macOS_arm64_portable
+    #     path: relightlab_macos_arm64_portable
+    # - name: Change Permissions
+    #   run: |
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relightlab
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-cli
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-merge
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-normals
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-deepzoom
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-depthmap
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-seam
+    #     chmod +x relightlab_macos_arm64_portable/RelightLab*.app/Contents/MacOS/relight-pano
+    # - name: Create RelightLab Portable MacOS arm64
+    #   run: |
+    #     cd relightlab_macos_arm64_portable
+    #     tar -cvzf ../RelightLab${{ github.event.inputs.version }}-macos_arm64.tar.gz *
+    #     cd ..
 
     #Download Windows Packages
-    - name: Download Windows ZIP
-      uses: actions/download-artifact@v4
-      with:
-        name: RelightLab_Windows_portable
-        path: relightlab_windows_portable
+    # - name: Download Windows ZIP
+    #   uses: actions/download-artifact@v4
+    #   with:
+    #     name: RelightLab_Windows_portable
+    #     path: relightlab_windows_portable
     - name: Download Windows Installer
       uses: actions/download-artifact@v4
       with:
         name: RelightLab_Windows_packages
         path: relightlab_windows_installer
-    - name: Create RelightLab Portable Windows Archive
-      run: |
-        cd relightlab_windows_portable
-        zip -r ../RelightLab${{ github.event.inputs.version }}-windows.zip *
-        cd ..
+    # - name: Create RelightLab Portable Windows Archive
+    #   run: |
+    #     cd relightlab_windows_portable
+    #     zip -r ../RelightLab${{ github.event.inputs.version }}-windows.zip *
+    #     cd ..
 
     #Create release and upload
     - uses: "ncipollo/release-action@v1"
@@ -205,12 +205,17 @@ jobs:
         tag: "RelightLab-${{ github.event.inputs.version }}"
         name: "RelightLab-${{ github.event.inputs.version }}"
         draft: true
+        # artifacts: |
+        #   RelightLab${{ github.event.inputs.version }}-linux.tar.gz
+        #   relightlab_linux_appimage/RelightLab${{ github.event.inputs.version }}-linux.AppImage
+        #   RelightLab${{ github.event.inputs.version }}-macos_x86_64.tar.gz
+        #   relightlab_macos_x86_64_dmg/RelightLab${{ github.event.inputs.version }}-macos_x86_64.dmg
+        #   RelightLab${{ github.event.inputs.version }}-macos_arm64.tar.gz
+        #   relightlab_macos_arm64_dmg/RelightLab${{ github.event.inputs.version }}-macos_arm64.dmg
+        #   RelightLab${{ github.event.inputs.version }}-windows.zip
+        #   relightlab_windows_installer/RelightLab${{ github.event.inputs.version }}-windows.exe
         artifacts: |
-          RelightLab${{ github.event.inputs.version }}-linux.tar.gz
           relightlab_linux_appimage/RelightLab${{ github.event.inputs.version }}-linux.AppImage
-          RelightLab${{ github.event.inputs.version }}-macos_x86_64.tar.gz
           relightlab_macos_x86_64_dmg/RelightLab${{ github.event.inputs.version }}-macos_x86_64.dmg
-          RelightLab${{ github.event.inputs.version }}-macos_arm64.tar.gz
           relightlab_macos_arm64_dmg/RelightLab${{ github.event.inputs.version }}-macos_arm64.dmg
-          RelightLab${{ github.event.inputs.version }}-windows.zip
           relightlab_windows_installer/RelightLab${{ github.event.inputs.version }}-windows.exe
