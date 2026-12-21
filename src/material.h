@@ -48,7 +48,7 @@ class MaterialBuilder {
 public:
 	std::vector<float> proj;
 	std::vector<float> mean;
-	bool useEigen = false;
+	bool useEigen = false; //in case matrix is rank deficient.
 	Eigen::JacobiSVD<Eigen::MatrixXf> svd;
 };
 

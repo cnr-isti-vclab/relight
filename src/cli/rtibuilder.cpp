@@ -443,6 +443,16 @@ MaterialBuilder RtiBuilder::pickBasePTM(std::vector<Vector3f> &lights) {
 		}
 		mat.svd.compute(A, Eigen::ComputeThinU | Eigen::ComputeThinV);
 		mat.useEigen = true;
+		Eigen::Index rank = mat.svd.rank();
+		cerr << "PTM least-squares inverse produced NaN; design matrix rank is "
+			 << rank << "/" << A.cols();
+		if(rank < A.cols())
+			cerr << " (rank deficient)";
+		else
+			cerr << " (full rank; check conditioning or non-finite input)";
+		cerr << ". Light directions (x y z):\n";
+		for(size_t l = 0; l < lights.size(); l++)
+			cerr << "  " << l << ": " << lights[l].transpose() << '\n';
 	} else {
 		if(colorspace == LRGB) {
 			//we could generalize for different polynomials
@@ -2183,8 +2193,11 @@ std::vector<float> RtiBuilder::toPrincipal(Pixel &pixel, MaterialBuilder &materi
 				for(size_t k = 0; k < ndimensions; k++)
 					res[p] += ((v[k*3] + v[k*3+1] + v[k*3+2])/luma)* materialbuilder.proj[k + (p-3)*ndimensions];
 		} else {
-			Eigen::Map<Eigen::VectorXf> ev(v, ndimensions);
-			Eigen::Map<Eigen::VectorXf> eres(&*res.begin() + 3, nplanes);
+			Eigen::VectorXf ev(ndimensions);
+			for(size_t k = 0; k < ndimensions; k++)
+				ev[k] = (v[k*3] + v[k*3+1] + v[k*3+2])/luma;
+
+			Eigen::Map<Eigen::VectorXf> eres(&*res.begin() + 3, nplanes -3);
 
 			eres = materialbuilder.svd.solve(ev);
 		}
