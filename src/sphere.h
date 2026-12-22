@@ -35,7 +35,7 @@ public:
 	bool ellipse = false;
 	//height is the smallest axis size of the ellipse (radius, not diameter
 	float eWidth = 0.0f, eHeight = 0.0f, eAngle = 0.0f;
-	float eFocal; //estimated focal
+	float eFocal = 0.0f; //estimated focal length (35mm equivalent)
 
 	QRect inner;         //box of the inner part of the circle/ellipse
 	bool fitted = false;         //we have a valid fit
@@ -54,6 +54,7 @@ public:
 
 	bool fit();
 	void ellipseFit();
+	bool estimateFocal(const Lens &lens);
 	//im can be a crop of the image starting at origin (it must contain inner)
 	void findHighlight(QImage im, int n, bool skip, bool update_positions = true, QPoint origin = QPoint(0, 0));
 

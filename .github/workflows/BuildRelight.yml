@@ -58,11 +58,12 @@ jobs:
         notarization_password: ${{ secrets.MACOS_NOTARIZATION_PSSW }}
         notarization_team: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
 
-    # - name: Upload RelightLab Portable
-    #   uses: actions/upload-artifact@v4
-    #   with:
-    #     name: RelightLab_${{ matrix.label }}_portable
-    #     path: install/
+    - name: Upload Windows Portable
+      if: runner.os == 'Windows'
+      uses: actions/upload-artifact@v4
+      with:
+        name: RelightLab_${{ matrix.label }}_portable
+        path: install/
 
     - name: Upload RelightLab Packages
       uses: actions/upload-artifact@v4

@@ -80,11 +80,12 @@ jobs:
         notarization_password: ${{ secrets.MACOS_NOTARIZATION_PSSW }}
         notarization_team: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
 
-    # - name: Upload RelightLab Portable
-    #   uses: actions/upload-artifact@v4
-    #   with:
-    #     name: RelightLab_${{ matrix.label }}_portable
-    #     path: install/
+    - name: Upload Windows Portable
+      if: runner.os == 'Windows'
+      uses: actions/upload-artifact@v4
+      with:
+        name: RelightLab_${{ matrix.label }}_portable
+        path: install/
     - name: Upload RelightLab Packages
       uses: actions/upload-artifact@v4
       with:
@@ -182,21 +183,21 @@ jobs:
     #     cd ..
 
     #Download Windows Packages
-    # - name: Download Windows ZIP
-    #   uses: actions/download-artifact@v4
-    #   with:
-    #     name: RelightLab_Windows_portable
-    #     path: relightlab_windows_portable
+    - name: Download Windows Portable
+      uses: actions/download-artifact@v4
+      with:
+        name: RelightLab_Windows_portable
+        path: relightlab_windows_portable
     - name: Download Windows Installer
       uses: actions/download-artifact@v4
       with:
         name: RelightLab_Windows_packages
         path: relightlab_windows_installer
-    # - name: Create RelightLab Portable Windows Archive
-    #   run: |
-    #     cd relightlab_windows_portable
-    #     zip -r ../RelightLab${{ github.event.inputs.version }}-windows.zip *
-    #     cd ..
+    - name: Create RelightLab Portable Windows Archive
+      run: |
+        cd relightlab_windows_portable
+        zip -r ../RelightLab${{ github.event.inputs.version }}-windows.zip *
+        cd ..
 
     #Create release and upload
     - uses: "ncipollo/release-action@v1"
@@ -218,4 +219,5 @@ jobs:
           relightlab_linux_appimage/RelightLab${{ github.event.inputs.version }}-linux.AppImage
           relightlab_macos_x86_64_dmg/RelightLab${{ github.event.inputs.version }}-macos_x86_64.dmg
           relightlab_macos_arm64_dmg/RelightLab${{ github.event.inputs.version }}-macos_arm64.dmg
+          RelightLab${{ github.event.inputs.version }}-windows.zip
           relightlab_windows_installer/RelightLab${{ github.event.inputs.version }}-windows.exe

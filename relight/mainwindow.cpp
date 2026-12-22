@@ -922,6 +922,16 @@ void MainWindow::loadLP(QString lp) {
 }
 
 void MainWindow::saveLPs() {
+	if(!(project.lens.focalLength > 0.0)) {
+		try {
+			project.lens.estimateFocal(project.spheres);
+			project.needs_saving = true;
+		} catch(QString error) {
+			QMessageBox::critical(this, "Could not compute light directions", error);
+			return;
+		}
+	}
+
 	int count = 1;
 	QString basename = "sphere";
 	for(auto sphere: project.spheres) {

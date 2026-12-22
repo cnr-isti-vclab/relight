@@ -1,10 +1,40 @@
 #include "lens.h"
 #include "../src/exif.h"
+#include "../src/sphere.h"
 
 #include <Eigen/Dense>
 #include <QJsonObject>
+#include <cmath>
 
 using namespace Eigen;
+
+void Lens::estimateFocal(const std::vector<Sphere *> &spheres) {
+	if(width <= 0 || height <= 0)
+		throw QString("Cannot estimate focal length without valid image dimensions.");
+
+	if(!(pixelSizeX > 0.0) || !std::isfinite(pixelSizeX) ||
+	   !(pixelSizeY > 0.0) || !std::isfinite(pixelSizeY)) {
+		double imageDiagonal = std::hypot(double(width), double(height));
+		pixelSizeX = pixelSizeY = 43.27 / imageDiagonal;
+	}
+
+	double focalSum = 0.0;
+	size_t estimates = 0;
+	for(Sphere *sphere: spheres) {
+		if(sphere && sphere->estimateFocal(*this)) {
+			focalSum += sphere->eFocal;
+			estimates++;
+		}
+	}
+
+	if(estimates == 0)
+		throw QString("Could not estimate focal length from the reflective spheres. "
+					  "Mark at least five boundary points on an off-center sphere that appears elliptical, "
+					  "or enter the focal length manually in the Lens section.");
+
+	focalLength = focalSum / estimates;
+	focal35equivalent = true;
+}
 
 double Lens::focal35() {
 	if(focal35equivalent) return focalLength;
@@ -28,8 +58,10 @@ float Lens::viewAngle(float x, float y) {
 	return std::atan2(r, focalLength);
 }
 Vector3f Lens::viewPosition() {
-	if(!focalLength)
-		return Vector3f(0, 0, 1);
+	if(!(focalLength > 0.0) || !std::isfinite(focalLength))
+		throw QString("Focal length is not set.");
+	if(!(pixelSizeX > 0.0) || !std::isfinite(pixelSizeX))
+		throw QString("Pixel size is not set.");
 	float focal = focalLength;
 	if(focal35equivalent) { //focal length assume a diagonal of 43.27
 		double w = pixelSizeX * width;

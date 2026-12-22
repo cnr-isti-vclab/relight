@@ -14,6 +14,7 @@
 #include <iostream>
 #include <algorithm>
 #include <math.h>
+#include <cmath>
 #include <assert.h>
 
 using namespace std;
@@ -187,6 +188,39 @@ bool Sphere::fit() {
 	fitted = true;
 	return true;
 }
+
+bool Sphere::estimateFocal(const Lens &lens) {
+	eFocal = 0.0f;
+	if(!ellipse || lens.width <= 0 || lens.height <= 0 ||
+	   !(eWidth > eHeight) || !(eHeight > 0.0f) ||
+	   !(lens.pixelSizeX > 0.0) || !std::isfinite(lens.pixelSizeX) ||
+	   !(lens.pixelSizeY > 0.0) || !std::isfinite(lens.pixelSizeY))
+		return false;
+
+	double major = eWidth;
+	double minor = eHeight;
+	double axisRatio = minor / major;
+	double ellipticity = 1.0 - axisRatio * axisRatio;
+	if(!(ellipticity > 1e-4) || !std::isfinite(ellipticity))
+		return false;
+
+	double dx = center.x() - lens.width / 2.0;
+	double dy = center.y() - lens.height / 2.0;
+	double offset = std::hypot(dx, dy);
+	// Pinhole projection of an off-axis sphere resting on the object plane.
+	double focalSquared = offset * offset * axisRatio * axisRatio / ellipticity
+						  - major * major;
+	if(!(focalSquared > 0.0) || !std::isfinite(focalSquared))
+		return false;
+
+	double sensorDiagonal = std::hypot(lens.pixelSizeX * lens.width,
+									   lens.pixelSizeY * lens.height);
+	double focal35 = std::sqrt(focalSquared) * lens.pixelSizeX * 43.27 / sensorDiagonal;
+
+	eFocal = static_cast<float>(focal35);
+	return true;
+}
+
 bool inEllipse(double x, double y, double a, double b, double theta) {
 	double x_rotated = x * cos(theta) + y * sin(theta);
 	double y_rotated = y * cos(theta) - x * sin(theta);

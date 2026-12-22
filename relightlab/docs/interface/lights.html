@@ -17,7 +17,11 @@ You can use an <a href="formats/lp.html">.lp file</a> (see formats/lp.md</p>
 (36&nbsp;&times;&nbsp;24&nbsp;mm) sensor. This is needed to convert pixel coordinates to physical angles
 and to compute per-pixel light directions when using 3D light positions.</p>
 <p>If the value is missing, import it with the <em>Read from images</em> button, which reads the
-EXIF metadata of the first valid image. You can also type it manually.</p>
+EXIF metadata of the first valid image. You can also type it manually. When EXIF is unavailable,
+RelightLab estimates the focal length from the ellipticity and image position of the reflective
+spheres, averaging usable estimates. This is approximate: it requires at least one off-center
+sphere whose silhouette is visibly elliptical and was marked with at least five boundary points.
+Enter the focal length manually if no suitable sphere is available.</p>
 
 <h3 id="colorspace">Input color profile</h3>
 <p>RelightLab always converts images to <strong>linear RGB</strong> before processing, because RTI and

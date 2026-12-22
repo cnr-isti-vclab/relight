@@ -300,7 +300,14 @@ void LightsGeometry::setFromSpheres() {
 	Dome &dome = project.dome;
 	dome.label = "";
 	dome.lightSource = Dome::FROM_SPHERES;
-	dome.fromSpheres(project.images, project.spheres, project.lens);
+	project.needs_saving = true;
+
+	try {
+		dome.fromSpheres(project.images, project.spheres, project.lens);
+	} catch(QString &) {
+		init();
+		throw;
+	}
 
 	init();
 }
@@ -369,7 +376,12 @@ void LightsGeometry::recomputeGeometry() {
 				"Please add spheres or load light directions from a dome/LP file.");
 			return;
 		}
-		dome.fromSpheres(project.images, project.spheres, project.lens);
+		try {
+			dome.fromSpheres(project.images, project.spheres, project.lens);
+		} catch(QString error) {
+			QMessageBox::critical(this, "Could not recompute light geometry", error);
+			return;
+		}
 	} else
 		dome.recomputePositions();
 	init();

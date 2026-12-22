@@ -6,6 +6,7 @@
 
 class QJsonObject;
 class Exif;
+class Sphere;
 
 class Lens {
 public:
@@ -23,6 +24,7 @@ public:
 	QJsonObject toJson();
 	void fromJson(const QJsonObject &obj);
 	void readExif(Exif &exif);
+	void estimateFocal(const std::vector<Sphere *> &spheres);
 
 	//compute focal length 35mm equivalent.
 	double focal35();

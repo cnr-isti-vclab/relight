@@ -51,8 +51,14 @@ void LightsFrame::updateSphere() {
 		QMessageBox::warning(this, "No spheres defined",
 			"There are no reflective spheres defined for this project.\n"
 			"Please add reflective spheres in the Spheres tab before computing light directions.");
+		return;
 	}
-	geometry->setFromSpheres();
+	try {
+		geometry->setFromSpheres();
+	} catch(QString error) {
+		QMessageBox::critical(this, "Could not compute light directions", error);
+		return;
+	}
 	geometry->init();
 }
 
@@ -78,7 +84,11 @@ void LightsFrame::skipChanged() {
 				"Please add spheres or load light directions from a dome/LP file.");
 			return;
 		}
-		geometry->setFromSpheres();
+		try {
+			geometry->setFromSpheres();
+		} catch(QString error) {
+			QMessageBox::critical(this, "Could not recompute light directions", error);
+		}
 	}
 	geometry->init();
 }

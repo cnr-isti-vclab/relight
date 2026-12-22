@@ -116,6 +116,13 @@ void Dome::fromSpheres(std::vector<Image> &images, std::vector<Sphere *> &sphere
 	positions3d.clear();
 	positionsSphere.clear();
 
+	if(spheres.empty()) {
+		return;
+	}
+
+	if(!(lens.focalLength > 0.0))
+		lens.estimateFocal(spheres);
+
 	//count valid images:
 	size_t valid_count = 0;
 	for(Image &img: images)
@@ -126,11 +133,6 @@ void Dome::fromSpheres(std::vector<Image> &images, std::vector<Sphere *> &sphere
 	directions.resize(valid_count, Vector3f(0, 0, 0));
 	positions3d.resize(valid_count, Vector3f(0, 0, 0));
 	positionsSphere.resize(valid_count, Vector3f(0, 0, 0));
-
-	if(spheres.size() == 0) {
-		//		throw QString("Light directions can be loaded from a .lp file or processing the spheres.");
-		return;
-	}
 
 	vector<float> weights(valid_count, 0.0f);
 

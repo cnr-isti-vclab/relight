@@ -993,6 +993,10 @@ void  Project::computeDirections() {
 	if(spheres.size() == 0) {
 		throw QString("Light directions can be loaded from a .lp file or processing the spheres.");
 	}
+	if(!(lens.focalLength > 0.0)) {
+		lens.estimateFocal(spheres);
+		needs_saving = true;
+	}
 	dome.directions.clear();
 	dome.directions.resize(size(), Vector3f(0, 0, 0));
 	dome.positions3d.clear();
