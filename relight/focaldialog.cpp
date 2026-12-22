@@ -44,6 +44,7 @@ FocalDialog::~FocalDialog() {
 void FocalDialog::accept() {
 	Lens &lens = project->lens;
 	lens.focalLength = ui->focalLength->value();
+	lens.focalEstimated = false;
 	lens.pixelSizeX = ui->ccdWidth->value()/lens.width;
 	lens.pixelSizeY = ui->ccdHeight->value()/lens.height;
 	lens.principalOffsetX = ui->principalOffsetX->value();

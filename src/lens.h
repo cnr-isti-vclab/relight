@@ -13,6 +13,7 @@ public:
 	int width = 0, height = 0; //in pixels of the image
 	bool focal35equivalent = true;
 	double focalLength = 0; //in mm
+	bool focalEstimated = false;
 	double pixelSizeX = 0, pixelSizeY = 0; //in mm! this is needed to compute geometric distances using the focal length in mm.
 	double principalOffsetX = 0, principalOffsetY = 0;
 

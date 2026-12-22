@@ -100,6 +100,7 @@ void SpherePicking::setSphere(Sphere *s) {
 	for(QPointF pos: sphere->border)
 		addBorderPoint(pos);
 
+	emit borderPointsChanged((int)border.size());
 	updateSphere();
 
 	showImage(0);
@@ -148,6 +149,7 @@ void SpherePicking::fitSphere() {
 		sphere->fit();
 
 	updateSphere();
+	emit borderPointsChanged((int)border.size());
 }
 
 

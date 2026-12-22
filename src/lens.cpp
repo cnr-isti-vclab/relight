@@ -34,6 +34,7 @@ void Lens::estimateFocal(const std::vector<Sphere *> &spheres) {
 
 	focalLength = focalSum / estimates;
 	focal35equivalent = true;
+	focalEstimated = true;
 }
 
 double Lens::focal35() {
@@ -117,6 +118,7 @@ QJsonObject Lens::toJson() {
 	QJsonObject lens;
 	lens.insert("focal35equivalent", focal35equivalent);
 	lens.insert("focalLength", focalLength);
+	lens.insert("focalEstimated", focalEstimated);
 	lens.insert("pixelSizeX", pixelSizeX);
 	lens.insert("pixelSizeY", pixelSizeY);
 	lens.insert("principalOffsetX", principalOffsetX);
@@ -131,6 +133,7 @@ QJsonObject Lens::toJson() {
 void Lens::fromJson(const QJsonObject &obj) {
 	focal35equivalent  = obj["focal35equivalent"].toBool();
 	focalLength    = obj["focalLength"].toDouble();
+	focalEstimated = obj["focalEstimated"].toBool(false);
 	pixelSizeX  = obj["pixelSizeX"].toDouble();
 	pixelSizeY = obj["pixelSizeY"].toDouble();
 	principalOffsetX = obj["principalOffsetX"].toDouble();
@@ -147,6 +150,7 @@ void Lens::fromJson(const QJsonObject &obj) {
 
 void Lens::readExif(Exif &exif) {
 	focal35equivalent = true;
+	focalEstimated = false;
 
 
 	focalLength = exif.getValue("Exif.Photo.FocalLength", 0.0).toDouble();

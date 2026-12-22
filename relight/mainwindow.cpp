@@ -922,7 +922,7 @@ void MainWindow::loadLP(QString lp) {
 }
 
 void MainWindow::saveLPs() {
-	if(!(project.lens.focalLength > 0.0)) {
+	if(!(project.lens.focalLength > 0.0) || project.lens.focalEstimated) {
 		try {
 			project.lens.estimateFocal(project.spheres);
 			project.needs_saving = true;

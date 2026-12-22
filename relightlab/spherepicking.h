@@ -75,6 +75,9 @@ public:
 	void deleteSelected(int currentImage);
 	void fitSphere();
 
+signals:
+	void borderPointsChanged(int count);
+
 /*	virtual void doubleClick(QPointF pos) { click(pos); }
 
 	virtual void cancelEditing() {}

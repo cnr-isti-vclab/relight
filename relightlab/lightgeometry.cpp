@@ -148,6 +148,7 @@ LightsGeometry::LightsGeometry(QWidget *parent): QFrame(parent) {
 	connect(focal_length, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [&](double v) {
 		qRelightApp->project().lens.focalLength = v;
 		qRelightApp->project().lens.focal35equivalent = true;
+		qRelightApp->project().lens.focalEstimated = false;
 		qRelightApp->project().needs_saving = true;
 		recomputeGeometry();
 	});

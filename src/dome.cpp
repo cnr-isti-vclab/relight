@@ -120,7 +120,7 @@ void Dome::fromSpheres(std::vector<Image> &images, std::vector<Sphere *> &sphere
 		return;
 	}
 
-	if(!(lens.focalLength > 0.0))
+	if(!(lens.focalLength > 0.0) || lens.focalEstimated)
 		lens.estimateFocal(spheres);
 
 	//count valid images:
