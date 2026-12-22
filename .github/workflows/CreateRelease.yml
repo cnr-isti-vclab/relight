@@ -217,7 +217,7 @@ jobs:
         #   relightlab_windows_installer/RelightLab${{ github.event.inputs.version }}-windows.exe
         artifacts: |
           relightlab_linux_appimage/RelightLab${{ github.event.inputs.version }}-linux.AppImage
-          relightlab_macos_x86_64_dmg/RelightLab${{ github.event.inputs.version }}-macos_x86_64.dmg
           relightlab_macos_arm64_dmg/RelightLab${{ github.event.inputs.version }}-macos_arm64.dmg
           RelightLab${{ github.event.inputs.version }}-windows.zip
           relightlab_windows_installer/RelightLab${{ github.event.inputs.version }}-windows.exe
+#          relightlab_macos_x86_64_dmg/RelightLab${{ github.event.inputs.version }}-macos_x86_64.dmg
