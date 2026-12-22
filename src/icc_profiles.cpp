@@ -27,15 +27,9 @@ std::vector<uint8_t> createSRGBProfileData() {
 }
 
 std::vector<uint8_t> createLinearRGBProfileData() {
-	cmsHPROFILE profile = cmsCreate_sRGBProfile();
-	
-	// Replace the tone curve of sRGB with a linear one
 	cmsToneCurve* linearCurve = cmsBuildGamma(nullptr, 1.0);
 	cmsToneCurve* curves[3] = { linearCurve, linearCurve, linearCurve };
-	
-	// Create a new profile with the same white point and primaries as sRGB but linear tone curve
-	cmsCIExyY whitePoint;
-	cmsWhitePointFromTemp(&whitePoint, 6504); // D65
+	cmsCIExyY whitePoint = { 0.3127, 0.3290, 1.0 };
 	
 	cmsCIExyYTRIPLE primaries = {
 		{0.6400, 0.3300, 1.0}, // Red
@@ -51,7 +45,6 @@ std::vector<uint8_t> createLinearRGBProfileData() {
 	cmsSaveProfileToMem(linearProfile, data.data(), &size);
 	
 	cmsCloseProfile(linearProfile);
-	cmsCloseProfile(profile);
 	cmsFreeToneCurve(linearCurve);
 	
 	return data;

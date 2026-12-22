@@ -3,6 +3,7 @@
 #include "tinyexr.h"
 
 #include "exr_decoder.h"
+#include "icc_profiles.h"
 #include "lcms2.h"
 #include <cstring>
 #include <cstdlib>
@@ -249,13 +250,7 @@ cmsHPROFILE getEXRInputProfile(const EXRHeader& header) {
     }
 
     // Priority 3: Fallback to Linear Rec.709 / sRGB (D65 whitepoint)
-    const float rec709Chrom[8] = {
-        0.6400f, 0.3300f, // Red
-        0.3000f, 0.6000f, // Green
-        0.1500f, 0.0600f, // Blue
-        0.3127f, 0.3290f  // White (D65)
-    };
-    return createLinearProfileFromChromaticities(rec709Chrom);
+	return ICCProfiles::openLinearRGBProfile();
 }
 
 bool      ExrDecoderImpl::hasICCProfile() const { return !icc_profile.empty(); }
