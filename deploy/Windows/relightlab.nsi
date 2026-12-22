@@ -12,8 +12,8 @@ RequestExecutionLevel admin
 !include "MUI2.nsh"
 
 !define MUI_ABORTWARNING
-!define MUI_ICON "${NSISDIR}\Contrib\Graphics\Icons\modern-install.ico"
-!define MUI_UNICON "${NSISDIR}\Contrib\Graphics\Icons\modern-uninstall.ico"
+!define MUI_ICON "${DISTRIB_FOLDER}\\relight.ico"
+!define MUI_UNICON "${DISTRIB_FOLDER}\\relight.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\\relightlab.exe"
 
 SetCompressor /SOLID lzma
@@ -49,8 +49,8 @@ Section "RelightLab" SEC01
 
     ; Shortcuts
     CreateDirectory "$SMPROGRAMS\\RelightLab"
-    CreateShortCut "$SMPROGRAMS\\RelightLab\\RelightLab.lnk" "$INSTDIR\\relightlab.exe"
-    CreateShortCut "$DESKTOP\\RelightLab.lnk" "$INSTDIR\\relightlab.exe"
+    CreateShortCut "$SMPROGRAMS\\RelightLab\\RelightLab.lnk" "$INSTDIR\\relightlab.exe" "" "$INSTDIR\\relight.ico"
+    CreateShortCut "$DESKTOP\\RelightLab.lnk" "$INSTDIR\\relightlab.exe" "" "$INSTDIR\\relight.ico"
 SectionEnd
 
 Section "Visual C++ Runtime" SEC_VCRT

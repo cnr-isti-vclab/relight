@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.13)
 project(relight-seam)
 
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_AUTORCC ON)
 
 find_package(OpenCV REQUIRED COMPONENTS core imgcodecs imgproc stitching)
 
@@ -24,6 +25,8 @@ set(SOURCES
 	../src/tiff_decoder.cpp
 	../src/png_decoder.cpp
 	../src/exr_decoder.cpp
+	../src/icc_profiles.cpp
+	../src/icc_profiles.qrc
 	../src/miniz.c
 )
 

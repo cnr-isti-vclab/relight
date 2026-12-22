@@ -32,6 +32,7 @@ SET(SOURCES
 	../src/tiff_decoder.cpp
 	../src/png_decoder.cpp
 	../src/exr_decoder.cpp
+	../src/icc_profiles.cpp
 	../src/miniz.c
 	../src/jpeg_encoder.cpp
 )
