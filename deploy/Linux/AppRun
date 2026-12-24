@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 
-# Custom AppRun that keeps linuxdeploy's hook chain while ensuring
-# bundled libraries in usr/lib* take precedence.
+# Custom AppRun that ensures bundled libraries take precedence
+# and dispatches to either the GUI or bundled CLI tools.
 
 set -e
 
 APPDIR="$(readlink -f "$(dirname "$0")")"
 export APPDIR
 
-source "$this_dir"/apprun-hooks/linuxdeploy-plugin-qt-hook.sh
+if [ -f "$APPDIR/apprun-hooks/linuxdeploy-plugin-qt-hook.sh" ]; then
+    source "$APPDIR/apprun-hooks/linuxdeploy-plugin-qt-hook.sh"
+fi
 
 prepend_ld_path() {
     local dir="$1"
@@ -24,4 +26,37 @@ prepend_ld_path() {
 prepend_ld_path "$APPDIR/usr/lib"
 export LD_LIBRARY_PATH
 
-exec "$APPDIR/AppRun.wrapped" "$@"
+ARGV0_NAME="$(basename "${ARGV0:-$0}")"
+
+# 1. Dispatch via symlink (e.g. ln -s RelightLab.AppImage relight-cli && ./relight-cli ...)
+if [ -x "$APPDIR/usr/bin/$ARGV0_NAME" ]; then
+    exec "$APPDIR/usr/bin/$ARGV0_NAME" "$@"
+fi
+
+# 2. Show wrapper help when invoked directly with --help / -h / --list-tools
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ] || [ "${1:-}" = "--list-tools" ]; then
+    echo "Usage:"
+    echo "  $ARGV0_NAME                     Launch the RelightLab GUI"
+    echo "  $ARGV0_NAME <tool> [args...]    Run a bundled CLI tool"
+    echo ""
+    echo "Available bundled tools:"
+    for bin in "$APPDIR/usr/bin/"*; do
+        if [ -x "$bin" ] && [ -f "$bin" ]; then
+            echo "  - $(basename "$bin")"
+        fi
+    done
+    echo ""
+    echo "Tip: You can also symlink any tool name directly to this AppImage:"
+    echo "  ln -s \"$ARGV0_NAME\" relight-cli && ./relight-cli --help"
+    exit 0
+fi
+
+# 3. Dispatch via first argument (e.g. ./RelightLab.AppImage relight-cli ...)
+if [ $# -gt 0 ] && [ -x "$APPDIR/usr/bin/$1" ]; then
+    BIN="$1"
+    shift
+    exec "$APPDIR/usr/bin/$BIN" "$@"
+fi
+
+# 4. Default to the GUI application
+exec "$APPDIR/usr/bin/relightlab" "$@"
