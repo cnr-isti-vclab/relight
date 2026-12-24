@@ -215,6 +215,10 @@ set (RELIGHTLAB_RESOURCES
     ../src/icc_profiles.qrc
 )
 
+if (WIN32)
+    list(APPEND RELIGHTLAB_RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../deploy/Windows/relightlab.rc)
+endif()
+
 file(GLOB ASSM_SOURCES ../external/assm/SurfaceMesh.cpp ../external/assm/algorithms/*.cpp)
 file(GLOB ASSM_HEADERS ../external/assm/*.h ../external/assm/algorithms/*.h)
 
