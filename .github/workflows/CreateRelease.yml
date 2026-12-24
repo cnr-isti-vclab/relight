@@ -128,11 +128,11 @@ jobs:
     #     cd ..
 
     #Download MacOS x86_64 Package
-    - name: Download MacOS x86_64 DMG
-      uses: actions/download-artifact@v4
-      with:
-        name: RelightLab_macOS_x86_64_packages
-        path: relightlab_macos_x86_64_dmg
+    #- name: Download MacOS x86_64 DMG
+    #  uses: actions/download-artifact@v4
+    #  with:
+    #    name: RelightLab_macOS_x86_64_packages
+    #    path: relightlab_macos_x86_64_dmg
 
     # - name: Download MacOS Portable
     #   uses: actions/download-artifact@v4
