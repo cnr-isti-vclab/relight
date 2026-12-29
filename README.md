@@ -95,6 +95,28 @@ relight-cli [-q] <input.json> [output.ptm]
 * `-L <x:y:z>`: Reconstruct single image from light parameters
 * `-v`: Verbose mode - print progress information
 
+### Foreground masks
+
+Use a grayscale image with the same dimensions as the cropped output. Values
+of 128 or higher select the foreground. Keep the mask outside the input
+folder so it is not counted as another exposure.
+
+```sh
+relight-cli -b ptm -p 18 -n --mask coin.png photos/ result/
+relight-normals -i bni --mask coin.png -o surface/ result/normals.png
+```
+
+The first command samples and fits the foreground and writes a lossless
+`mask.png` beside the coefficient planes. Relight uses the mask when
+rendering. Other viewers must read the mask to reproduce the cutout.
+Use a directory output and an unrotated crop.
+
+The second command integrates each connected region separately. Heights
+are relative within each region. Background pixels are NaN in the TIFFs
+and omitted from the PLY. Masked integration uses the full foreground
+system in memory. It requires BNI at native resolution with flattening
+and high-pass filtering disabled.
+
 ## Format Conversion
 
 Convert PTM/RTI files to relight format:

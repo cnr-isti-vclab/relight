@@ -15,6 +15,7 @@
 #include <mutex>
 #include <algorithm>
 #include <limits>
+#include <cstring>
 
 /* TODO: try this lib:
 https://amgcl.readthedocs.io/en/latest/tutorial/poisson3Db.html
@@ -61,6 +62,29 @@ bool saveNormalMap(const QString &filename, size_t w, size_t h, std::vector<Eige
 }
 
 bool savePly(const QString &filename, size_t w, size_t h, std::vector<float> &z, float downsampling, float pixel_size) {
+	// Non-finite samples are outside the surface. Keep UVs on the original grid.
+	vector<int> indicesByPixel(w*h, -1);
+	int count = 0;
+	for(size_t i = 0; i < w*h; i++)
+		if(std::isfinite(z[i])) indicesByPixel[i] = count++;
+
+	vector<uint8_t> indices;
+	auto triangle = [&](size_t a, size_t b, size_t c) {
+		int face[] = {indicesByPixel[a], indicesByPixel[b], indicesByPixel[c]};
+		if(face[0] < 0 || face[1] < 0 || face[2] < 0) return;
+		size_t offset = indices.size();
+		indices.resize(offset + 13);
+		indices[offset] = 3;
+		memcpy(indices.data() + offset + 1, face, sizeof(face));
+	};
+	indices.reserve(size_t(count)*26);
+	for(size_t y = 0; y + 1 < h; y++) {
+		for(size_t x = 0; x + 1 < w; x++) {
+			size_t pos = x + y*w;
+			triangle(pos, pos+w, pos+w+1);
+			triangle(pos, pos+w+1, pos+1);
+		}
+	}
 	QFile file(filename);
 	bool success = file.open(QFile::WriteOnly);
 	if(!success)
@@ -70,13 +94,13 @@ bool savePly(const QString &filename, size_t w, size_t h, std::vector<float> &z,
 
 		stream << "ply\n";
 		stream << "format binary_little_endian 1.0\n";
-		stream << "element vertex " << w*h << "\n";
+		stream << "element vertex " << count << "\n";
 		stream << "property float x\n";
 		stream << "property float y\n";
 		stream << "property float z\n";
 		stream << "property float s\n";
 		stream << "property float t\n";
-		stream << "element face " << 2*(w-1)*(h-1) << "\n";
+		stream << "element face " << indices.size()/13 << "\n";
 		stream << "property list uchar int vertex_indices\n";
 		stream << "end_header\n";
 	}
@@ -85,38 +109,19 @@ bool savePly(const QString &filename, size_t w, size_t h, std::vector<float> &z,
 	float cx = (w - 1) * 0.5f;
 	float cy = (h - 1) * 0.5f;
 
-	std::vector<float> vertices(w*h*5);
+	std::vector<float> vertices(size_t(count)*5);
 	for(size_t y = 0; y < h; y++) {
 		for(size_t x = 0; x < w; x++) {
 			size_t pos = x + y*w;
-			float *start = &vertices[5*pos];
+			if(indicesByPixel[pos] < 0) continue;
+			float *start = &vertices[5*size_t(indicesByPixel[pos])];
 			float mesh_y = float(h - 1 - y);
 			start[0] = (float(x) - cx) * scale;
 			start[1] = (mesh_y - cy) * scale;
 			start[2] = -z[pos] * scale;
-			start[3] = float(x) / float(w - 1);  // s
-			start[4] = mesh_y / float(h - 1);    // t
+			start[3] = w > 1 ? float(x) / float(w - 1) : 0;
+			start[4] = h > 1 ? mesh_y / float(h - 1) : 0;
 			assert(!isnan(start[2]));
-		}
-	}
-	std::vector<uint8_t> indices(13*2*(w-1)*(h-1));
-	for(size_t y = 0; y < h-1; y++) {
-		for(size_t x = 0; x < w-1; x++) {
-			size_t pos = x + y*w;
-			uint8_t *start = &indices[26*(x + y*(w-1))];
-			start[0] = 3;
-			int *face = (int *)(start + 1);
-			assert(pos+w+1 < w*h);
-			face[0] = pos;
-			face[1] = pos+w;
-			face[2] = pos+w+1;
-
-			start += 13;
-			start[0] = 3;
-			face = (int *)(start + 1);
-			face[0] = pos;
-			face[1] = pos+w+1;
-			face[2] = pos+1;
 		}
 	}
 	file.write((const char *)vertices.data(), vertices.size()*4);
@@ -129,6 +134,7 @@ bool saveTiff(const QString &filename, size_t w, size_t h, std::vector<float> &d
 	float min = 1e20;
 	float max = -1e20;
 	for(float h: depthmap) {
+		if(!std::isfinite(h)) continue;
 		min = std::min(h, min);
 		max = std::max(h, max);
 	}
@@ -176,7 +182,7 @@ bool saveTiff(const QString &filename, size_t w, size_t h, std::vector<float> &d
 					size_t y = ty*tileLength + dy;
 					if(x < w && y < h) {
 						float d = depthmap[x + y*w];
-						if(normalize) {
+						if(normalize && std::isfinite(d)) {
 							d = max > min ? (d - min)/(max - min) : 0.0f;
 						}
 						data[dx + dy*tileWidth] = d;
@@ -446,6 +452,7 @@ Eigen::VectorXd bni_integrate_iterative(std::function<bool(QString s, int n)> pr
 		energy = (tmp.transpose() * W * tmp)(0);
 		cout << "Energy: " << energy << endl;
 
+		if(energy_old == 0 || energy == 0 || energy == energy_old) break;
 		double relative_energy = fabs(energy - energy_old) / energy_old;
 		double total_progress = fabs(energy - start_energy) / start_energy;
 		if(progressed) {
@@ -469,6 +476,75 @@ bool bni_integrate_direct(std::function<bool(QString s, int n)> progressed, Eige
 	return true;
 }
 
+
+bool bni_integrate_masked(ProgressCallback progressed, const QImage &mask,
+						  const vector<Eigen::Vector3f> &normals, vector<float> &heights, double k) {
+	const int w = mask.width(), h = mask.height();
+	if(mask.format() != QImage::Format_Grayscale8 || normals.size() != size_t(w)*h)
+		return false;
+
+	// Keep the four directional blocks used by the bilateral reweighting,
+	// but only allocate unknowns and differences inside the mask.
+	vector<int> ids(normals.size(), -1);
+	int n = 0;
+	for(int y = 0; y < h; y++)
+		for(int x = 0; x < w; x++)
+			if(mask.constScanLine(y)[x]) ids[y*w+x] = n++;
+	if(!n) return false;
+
+	vector<Triple> entries;
+	Eigen::VectorXd b = Eigen::VectorXd::Zero(4*n);
+	vector<bool> seen(n, false);
+	vector<int> pending;
+	for(int start = 0; start < w*h; start++) {
+		if(ids[start] < 0 || seen[ids[start]]) continue;
+		// Each connected component has an arbitrary height offset. Its first
+		// pixel has no upper neighbour, so that row can pin its height to zero.
+		entries.emplace_back(ids[start], ids[start], 1.0);
+		pending.push_back(start);
+		seen[ids[start]] = true;
+		while(!pending.empty()) {
+			const int p = pending.back();
+			pending.pop_back();
+			const int i = ids[p], x = p%w;
+			const auto &normal = normals[p];
+			if(!normal.allFinite() || normal.z() == 0)
+				throw string("Invalid foreground normal");
+			auto edge = [&](int q, int row, double factor, double rhs) {
+				const int j = ids[q];
+				if(j < 0) return;
+				entries.emplace_back(row, i, factor);
+				entries.emplace_back(row, j, -factor);
+				b[row] = rhs;
+				if(!seen[j]) {
+					seen[j] = true;
+					pending.push_back(q);
+				}
+			};
+			if(p >= w) edge(p-w, i, normal.z(), -normal.y());
+			if(p+w < w*h) edge(p+w, i+n, -normal.z(), -normal.y());
+			if(x+1 < w) edge(p+1, i+2*n, normal.z(), -normal.x());
+			if(x > 0) edge(p-1, i+3*n, -normal.z(), -normal.x());
+		}
+	}
+	Eigen::SparseMatrix<double> A(4*n, n);
+	A.setFromTriplets(entries.begin(), entries.end());
+	vector<Triple>().swap(entries);
+	Eigen::VectorXd z;
+	if(k == 0) {
+		if(!bni_integrate_direct(progressed, A, b, z)) return false;
+	} else {
+		Eigen::SparseMatrix<double> W(4*n, 4*n);
+		W.setIdentity();
+		W *= 0.5;
+		z = bni_integrate_iterative(progressed, A, b, W, k, 1e-5, 1e-5, 10, 500);
+	}
+	if(!z.allFinite()) throw string("Failed to integrate masked normals");
+	heights.assign(ids.size(), numeric_limits<float>::quiet_NaN());
+	for(size_t p = 0; p < ids.size(); p++)
+		if(ids[p] >= 0) heights[p] = z[ids[p]];
+	return true;
+}
 
 bool bni_integrate(std::function<bool(QString s, int n)> progressed, int w, int h, std::vector<Eigen::Vector3f> &normalmap, std::vector<float> &heights,
 				   double k,

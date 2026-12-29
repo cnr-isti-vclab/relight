@@ -1,4 +1,5 @@
 #include "../src/cli/rtibuilder.h"
+#include "../src/pixelmask.h"
 #include "../src/normals/normalstask.h"
 #include "../src/brdf/brdftask.h"
 #include "../src/lp.h"
@@ -45,6 +46,7 @@ void help() {
 	cout << "\t  -w <int>  : number of workers (default: number of cores)\n";
 	cout << "\t  -k <int>x<int>+<int>+<int>: Cropping extracts only the widthxheight+offx+offy part\n";
 	cout << "\t  -a        : align the images (translation only) before processing\n";
+	cout << "\t  --mask <file>: use white foreground pixels on the cropped RTI grid (directory output)\n";
 
 	cout << "\nIgnore exotic parameters below here\n\n";
 	cout << "\n  -H        : fix overexposure in ptm and hsh due to bad sampling\n";
@@ -149,10 +151,18 @@ int main(int argc, char *argv[]) {
 	bool auto_align = false;
 
 	opterr = 0;
-	char c;
-	while ((c  = getopt (argc, argv, "hmMn3:r:d:q:p:s:c:reE:b:y:S:R:CD:Q:L:k:P:I:vaw:H")) != -1)
+	QString maskPath;
+	struct option options[] = {
+		{(char*)"mask", required_argument, 0, 1000},
+		{0, 0, 0, 0}
+	};
+	int c;
+	while ((c = getopt_long(argc, argv, "hmMn3:r:d:q:p:s:c:reE:b:y:S:R:CD:Q:L:k:P:I:vaw:H", options, nullptr)) != -1)
 		switch (c)
 		{
+		case 1000:
+			maskPath = QString::fromLocal8Bit(optarg);
+			break;
 		case 'h':
 			help();
 			break;
@@ -443,6 +453,11 @@ int main(int argc, char *argv[]) {
 	if(optind < argc)
 		output = argv[optind++];
 
+	if(!maskPath.isEmpty() && (relighted || skip_rti || QString(output).endsWith(".ptm") ||
+			QString(output).endsWith(".rti") || (!QFileInfo(input.c_str()).isDir() && !QString::fromStdString(input).endsWith(".relight")))) {
+		cerr << "--mask requires an image set and a Relight output directory\n";
+		return 1;
+	}
 	if(relighted) {
 		if(redrawdir.isNull()) {
 			cerr << "Specify an output image filename using -D option\n" << endl;
@@ -599,7 +614,15 @@ int main(int argc, char *argv[]) {
 		if(out.endsWith(".ptm") || out.endsWith(".rti"))
 			builder.commonMinMax = true; //needed by legacy formats
 
-		builder.init(callback);
+		if(!maskPath.isEmpty()) {
+			if(builder.imageset.crop.angle)
+				throw QString("Rotated crops do not support --mask");
+			builder.mask = loadPixelMask(maskPath, builder.width, builder.height);
+		}
+		if(!builder.init(callback)) {
+			cerr << builder.error << endl;
+			return 1;
+		}
 
 		if(out.endsWith(".ptm")) {
 			size = builder.savePTM(output);

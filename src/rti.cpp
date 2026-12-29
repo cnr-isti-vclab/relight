@@ -1,4 +1,5 @@
 #include "rti.h"
+#include "pixelmask.h"
 #include "jpeg_decoder.h"
 #include "imageset.h"
 
@@ -48,6 +49,15 @@ bool Rti::load(const char *filename, bool loadPlanes) {
 
 	width = obj["width"].toInt();
 	height = obj["height"].toInt();
+	mask = QImage();
+	if(obj["mask"].toString() == "mask.png") {
+		try {
+			mask = loadPixelMask(dir.filePath("mask.png"), width, height);
+		} catch(const QString &message) {
+			error = message.toStdString();
+			return false;
+		}
+	}
 	quality = obj["quality"].toInt();
 
 	map<string, Type> types = {{"ptm", PTM}, {"hsh", HSH}, {"sh", SH}, {"h", H}, {"dmd", DMD}, {"rbf", RBF}, {"bilinear", BILINEAR }};
@@ -224,6 +234,8 @@ void Rti::clip(int left, int bottom, int right, int top) {
 	}
 	for(int k = 0; k < 9; k++)
 		swap(tmp[k], planes[k]);
+	if(!mask.isNull())
+		mask = mask.copy(left, bottom, w, h);
 	width = w;
 	height = h;
 }
@@ -238,6 +250,8 @@ Rti Rti::clipped(int left, int bottom, int right, int top) {
 
 	int w = tmp.width = right - left;
 	int h = tmp.height = top - bottom;
+	if(!mask.isNull())
+		tmp.mask = mask.copy(left, bottom, w, h);
 	for(auto &d: tmp.planes)
 		d.resize(w*h);
 
@@ -348,6 +362,15 @@ void Rti::render(float lx, float ly, uint8_t *buffer, int stride, uint32_t rende
 			}
 		}
 		break;
+	}
+	// Quantized JPEG planes alone cannot represent an exact cutout.
+	if(!mask.isNull()) {
+		for(uint32_t y = 0; y < height; y++) {
+			const uchar *row = mask.constScanLine(y);
+			for(uint32_t x = 0; x < width; x++)
+				if(!row[x])
+					std::fill_n(buffer + (size_t(y)*width + x)*stride, stride == 4 ? 4 : 3, 0);
+		}
 	}
 }
 

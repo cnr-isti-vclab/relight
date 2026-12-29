@@ -512,7 +512,7 @@ public:
 	}
 };
 
-uint32_t ImageSet::sample(PixelArray &resample, uint32_t ndimensions, std::function<void(Pixel &, Pixel &)> resampler, uint32_t samplingram) {
+uint32_t ImageSet::sample(PixelArray &resample, uint32_t ndimensions, std::function<void(Pixel &, Pixel &)> resampler, uint32_t samplingram, const QImage &mask) {
 	uint32_t bytes_per_sample = ndimensions*12;
 	uint32_t nsamples = samplingram*((1<<20)/bytes_per_sample);
 	
@@ -533,6 +533,17 @@ uint32_t ImageSet::sample(PixelArray &resample, uint32_t ndimensions, std::funct
 			throw std::string("Cancelled");
 
 		//read one row per image at a time
+		if(!mask.isNull()) {
+			const uchar *row = mask.constScanLine(y - top);
+			std::vector<int> foreground;
+			for(int x = 0; x < width; x++)
+				if(row[x]) foreground.push_back(x);
+			readLine(line);
+			const uint32_t count = std::min<uint32_t>(samplexrow, foreground.size());
+			for(uint32_t i : sampler.result(count, foreground.size()))
+				resampler(line[foreground[i]], resample[offset++]);
+			continue;
+		}
 		auto &selection = sampler.result(samplexrow, width);
 		readLine(line);
 
@@ -546,7 +557,9 @@ uint32_t ImageSet::sample(PixelArray &resample, uint32_t ndimensions, std::funct
 
 		offset += samplexrow;
 	}
-	return nsamples;
+	if(offset < nsamples)
+		resample.resize(offset, ndimensions);
+	return offset;
 }
 
 void ImageSet::createColorTransform() {

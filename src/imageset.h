@@ -19,6 +19,7 @@
 #include <QStringList>
 #include <QPointF>
 #include <QSize>
+#include <QImage>
 
 class QJsonObject;
 class ImageDecoder;
@@ -142,7 +143,7 @@ public:
 
 	void decode(size_t img, unsigned char *buffer);
 	void readLine(PixelArray &line);
-	uint32_t sample(PixelArray &sample, uint32_t ndimensions, std::function<void(Pixel &, Pixel &)> resampler, uint32_t samplingrate);
+	uint32_t sample(PixelArray &sample, uint32_t ndimensions, std::function<void(Pixel &, Pixel &)> resampler, uint32_t samplingrate, const QImage &mask = {});
 	void restart();
 	void skipToTop();
 

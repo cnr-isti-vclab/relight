@@ -17,6 +17,7 @@ public:
 	NormalsParameters() { path = "./"; }
 	bool compute = true;
 	bool heightmap_input = false;
+	QString mask_path;
 	QString input_path;
 
 	NormalSolver solver = NORMALS_L2;
