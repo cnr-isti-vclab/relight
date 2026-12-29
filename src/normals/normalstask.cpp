@@ -104,6 +104,45 @@ void saveNormalmap(	std::vector<Eigen::Vector3f> normals, int width, int height,
 	enc2.encode(normalmap.data(), width, height, filename.toStdString().c_str());
 }
 
+// Bake the original camera-space normals against the flat triangles written by savePly.
+static bool saveResidualNormalmap(const vector<Vector3f> &normals, int width, int height,
+								  const vector<float> &z, int w, int h, const QString &filename) {
+	if(w < 2 || h < 2 || z.size() != size_t(w)*h || normals.size() != size_t(width)*height)
+		return false;
+
+	QImage image(width, height, QImage::Format_RGB888);
+	if(image.isNull())
+		return false;
+
+	for(int y = 0; y < height; ++y) {
+		uchar *out = image.scanLine(y);
+		const double v = (y + 0.5)*(h - 1)/height;
+		const int row = int(v);
+		for(int x = 0; x < width; ++x) {
+			const double u = (x + 0.5)*(w - 1)/width;
+			const int col = int(u);
+			const size_t a = size_t(row)*w + col;
+			const size_t c = a + w + 1;
+			// The PLY diagonal runs from top left to bottom right.
+			// Mesh Y and texture T point up, and vertex depth is -z.
+			const bool lower = u - col <= v - row;
+			const float du = lower ? z[a+w] - z[c] : z[a] - z[a+1];
+			const float dv = lower ? z[a+w] - z[a] : z[c] - z[a+1];
+			const Vector3f tangent = Vector3f(1, 0, du).normalized();
+			const Vector3f normal = Vector3f(-du, -dv, 1).normalized();
+			const Vector3f bitangent = normal.cross(tangent);
+
+			const Vector3f n = normals[size_t(y)*width + x].normalized();
+			Vector3f local(n.dot(tangent), n.dot(bitangent), n.dot(normal));
+			if(!local.allFinite() || local.isZero())
+				local = Vector3f::UnitZ();
+			for(int k = 0; k < 3; ++k)
+				*out++ = uchar(lround(127.5f*(1.0f + std::clamp(local[k], -1.0f, 1.0f))));
+		}
+	}
+	return image.save(filename, "PNG");
+}
+
 static bool saveHighpassHeightmap(const vector<float> &heightmap, int width, int height,
 								  double sigma, double low_percentile, int quality, QString filename) {
 	vector<float> filtered = heightmap;
@@ -455,6 +494,14 @@ void NormalsTask::run() {
 			error = "Failed to save .ply to: " + filename;
 			status = FAILED;
 			return;
+		}
+		if(width < normals_width || height < normals_height) {
+			filename = destination.filePath(parameters.normalsname + "_residual.png");
+			if(!saveResidualNormalmap(full_normals, normals_width, normals_height, z, width, height, filename)) {
+				error = "Failed to save residual normal map to: " + filename;
+				status = FAILED;
+				return;
+			}
 		}
 		invertZ(z);
 		filename = destination.filePath("heightmap.tiff");
