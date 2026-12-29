@@ -17,6 +17,12 @@ normal map to generate more manageable meshes.</p>
 
 
 
+<h3>Detail on downsampled surfaces</h3>
+<p>Downsampling a Fourier or bilateral surface also saves a full-resolution PNG with
+<code>_residual</code> appended to the normal map name. Apply it to <code>3D_surface.ply</code>
+as a tangent-space normal map with linear color data and positive green along the texture T axis.
+Use the exported UV coordinates and flat shading. Smoothing the mesh changes the tangent frame.</p>
+
 <h3 id="assm">Adaptive surface meshing</h3>
 <p>This method cannot deal with discontinuities but will produce a more manageable mesh with higher density at surface features.</p>
 <p>A parameter called "Mesh error in pixels", controls how closely you want the simplified mesh to follow the surface. Higher values result in less triangles.</p>
