@@ -2,6 +2,7 @@
 #define RTI_H
 
 #include "material.h"
+#include <QImage>
 
 #include <Eigen/Core>
 
@@ -33,6 +34,7 @@ public:
 	ColorSpace colorspace = MRGB;
 	uint32_t width = 0;
 	uint32_t height = 0;
+	QImage mask;
 	uint32_t nplanes = 9;
 	uint32_t yccplanes[3] = {0, 0, 0}; //for ycc format (nplanes- yplanes)/2 = cplanes
 	float sigma = 0.125; //rbf interpolation parameter default for ~100 images

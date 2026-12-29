@@ -5,6 +5,10 @@
 #include <vector>
 #include <functional>
 #include <Eigen/Core>
+class QImage;
+
+bool bni_integrate_masked(std::function<bool(QString, int)> progressed, const QImage &mask,
+						  const std::vector<Eigen::Vector3f> &normals, std::vector<float> &heights, double k);
 /* Bilateral Normal Integration Xu Cao, Hiroaki Santo1, Boxin Shi, Fumio Okura1, and Yasuyuki Matsushita1
  *
  * https://github.com/xucao-42/bilateral_normal_integration

@@ -6,6 +6,7 @@
 #include "../imageset.h"
 #include "../threadpool.h"
 #include "bni_normal_integration.h"
+#include "../pixelmask.h"
 #include "fft_normal_integration.h"
 #include "flatnormals.h"
 #include "fast_gaussian_blur.h"
@@ -321,6 +322,16 @@ void NormalsTask::run() {
 		}
 	}
 
+	QImage mask;
+	if(!parameters.mask_path.isEmpty()) {
+		try {
+			mask = loadPixelMask(parameters.mask_path, width, height);
+		} catch(const QString &message) {
+			error = message;
+			status = FAILED;
+			return;
+		}
+	}
 	float downsampling = 1.0;
 
 	const bool will_integrate_plane =
@@ -405,7 +416,9 @@ void NormalsTask::run() {
 		vector<float> z;
 		if(parameters.surface_integration == SURFACE_BNI) {
 			try {
-				bool proceed = bni_integrate(callback, width, height, normals, z, parameters.bni_k);
+				bool proceed = mask.isNull() ?
+					bni_integrate(callback, width, height, normals, z, parameters.bni_k) :
+					bni_integrate_masked(callback, mask, normals, z, parameters.bni_k);
 				if(!proceed) { status = FAILED; return; }
 			} catch(std::string err) {
 				error = err.c_str();

@@ -215,8 +215,12 @@ bool RtiBuilder::init(std::function<bool(QString stage, int percent)> *_callback
 		//we don't actually need to store the samples, we can just add to (resample) add to PCA, or use to compute material.
 		//collect a set of samples resampled
 		PixelArray resample;
-		imageset.sample(resample, ndimensions, [&](Pixel &sample, Pixel &resample) { this->resamplePixel(sample, resample); }, samplingram);
+		imageset.sample(resample, ndimensions, [&](Pixel &sample, Pixel &resample) { this->resamplePixel(sample, resample); }, samplingram, mask);
 		nsamples = resample.npixels();
+		if(!mask.isNull() && (nsamples < 2 || ((type == RBF || type == BILINEAR) && nsamples <= nplanes))) {
+			error = "Not enough foreground samples for the requested basis.";
+			return false;
+		}
 
 		pickBases(resample);
 	} catch(std::exception &e) {
@@ -842,6 +846,8 @@ bool RtiBuilder::saveJSON(QDir &dir, int quality, QString color_profile) {
 	QTextStream stream(&info);
 	stream << "{\n\"width\": " << w << ", \"height\": " << h << ",\n"
 		   << "\"format\": \"jpg\",\n";
+	if(!mask.isNull())
+		stream << "\"mask\": \"mask.png\",\n";
 	if(imageset.pixel_size > 0)
 		stream << "\"pixelSizeInMM\": " << imageset.pixel_size << ",\n";
 	stream << "\"type\":\"";
@@ -1422,6 +1428,10 @@ size_t RtiBuilder::save(const string &output, int quality) {
 	};
 
 	//TODO error control
+	if(!mask.isNull() && !mask.save(dir.filePath("mask.png"))) {
+		error = "Could not save RTI mask.";
+		return 0;
+	}
 	bool ok = saveJSON(dir, quality, color_profile);
 	if(!ok) return 0;
 	
@@ -1669,10 +1679,13 @@ void RtiBuilder::processLine(PixelArray &sample, PixelArray &resample, std::vect
 							 cmsHTRANSFORM output_color_transform_float) {
 
 	//resamplePixel only copies the pixel unless bilinear or YCC.
+	const uchar *row = mask.isNull() ? nullptr :
+		mask.constScanLine(imageset.image_height - 1 - sample[0].y - imageset.top);
 	bool resampled = type == BILINEAR || colorspace == MYCC;
 	if(resampled)
 		for(uint32_t x = 0; x < width; x++)
-			resamplePixel(sample[x], resample[x]);
+			if(!row || row[x])
+				resamplePixel(sample[x], resample[x]);
 
 
 	if (savenormals) {
@@ -1680,6 +1693,7 @@ void RtiBuilder::processLine(PixelArray &sample, PixelArray &resample, std::vect
 		Eigen::MatrixXf b(sample.nlights, 3);
 
 		for(uint32_t x = 0; x < width; x++) {
+			if(row && !row[x]) continue;
 			for(uint32_t y = 0; y < sample.nlights; y++)
 				A(y, 0) = sample[x][y].mean();
 
@@ -1704,18 +1718,28 @@ void RtiBuilder::processLine(PixelArray &sample, PixelArray &resample, std::vect
 	if(rbf) { //project 4 pixels at a time
 		projected.assign(size_t(width)*nplanes, 0.0f);
 		for(uint32_t x = 0; x < width; x += 4) {
-			int n = std::min(4, int(width - x));
+			int n = 0;
 			Pixel *p[4];
 			float *r[4];
-			for(int j = 0; j < n; j++) {
-				p[j] = resampled ? &resample[x + j] : &sample[x + j];
-				r[j] = projected.data() + size_t(x + j)*nplanes;
+			for(uint32_t j = x; j < std::min(x + 4, width); j++) {
+				if(row && !row[j]) continue;
+				p[n] = resampled ? &resample[j] : &sample[j];
+				r[n++] = projected.data() + size_t(j)*nplanes;
 			}
-			projectRbf(p, r, n);
+			if(n) projectRbf(p, r, n);
 		}
 	}
 	vector<float> pri(nplanes);
 	for(uint32_t x = 0; x < width; x++) {
+		if(row && !row[x]) {
+			// Workers reuse their buffers across scanlines.
+			for(auto &plane: line)
+				std::fill_n(plane.data() + x*3, 3, 0);
+			if(savenormals) std::fill_n(normals.data() + x*3, 3, 0);
+			if(savemeans) std::fill_n(means.data() + x*3, 3, 0);
+			if(savemedians) std::fill_n(medians.data() + x*3, 3, 0);
+			continue;
+		}
 		if(rbf)
 			std::copy_n(projected.data() + size_t(x)*nplanes, nplanes, pri.begin());
 		else

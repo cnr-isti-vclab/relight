@@ -70,6 +70,7 @@ void help() {
 	cout << "  --flat-blur <sigma>   : Blur flattening with sigma (default: 10)\n\n";
 	
 	cout << "Integration options:\n";
+	cout << "  --mask <file>         : White foreground, full-resolution BNI without flattening or filtering\n";
 	cout << "  -i <method>           : Integration method: bni, fft, assm (default: none)\n";
 	cout << "  --bni-k <float>       : BNI discontinuity parameter (default: 2.0)\n";
 	cout << "  --assm-error <float>  : ASSM target error (default: 0.1)\n\n";
@@ -97,6 +98,7 @@ bool parseArgs(int argc, char *argv[], CLINormalsParameters &config) {
 	opterr = 0;
 	
 	struct option long_options[] = {
+		{(char*)"mask", required_argument, 0, 1012},
 		{(char*)"flat-radial", no_argument, 0, 1000},
 		{(char*)"flat-fourier", required_argument, 0, 1001},
 		{(char*)"flat-blur", required_argument, 0, 1002},
@@ -115,6 +117,9 @@ bool parseArgs(int argc, char *argv[], CLINormalsParameters &config) {
 	
 	while ((c = getopt_long(argc, argv, "hs:3:k:i:o:q:", long_options, &option_index)) != -1) {
 		switch (c) {
+		case 1012:
+			config.mask_path = QString::fromLocal8Bit(optarg);
+			break;
 		case 'h':
 			help();
 			return false;
@@ -246,6 +251,11 @@ bool parseArgs(int argc, char *argv[], CLINormalsParameters &config) {
 
 	const QString suffix = QFileInfo(config.input_path).suffix().toLower();
 	const bool tiff_input = suffix == "tif" || suffix == "tiff";
+	if (!config.mask_path.isEmpty() && (config.surface_integration != SURFACE_BNI ||
+			config.flatMethod != FLAT_NONE || config.filter_sigma > 0 || config.scale_down > 0)) {
+		cerr << "--mask requires full-resolution BNI without flattening or filtering" << endl;
+		return false;
+	}
 	if (config.filter_sigma > 0.0 &&
 		config.surface_integration != SURFACE_BNI &&
 		config.surface_integration != SURFACE_FFT &&
